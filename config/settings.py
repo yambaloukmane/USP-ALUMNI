@@ -127,7 +127,7 @@ EMAIL_TIMEOUT = 15  # secondes : évite de bloquer la page si le serveur mail ne
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "AEPS-ALUMNI <noreply@example.com>")
 
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "yambaloukmane1@gmail.com")
-CONTACT_PHONE = os.environ.get("CONTACT_PHONE", "+225 74 70 35 88")
+CONTACT_PHONE = os.environ.get("CONTACT_PHONE", "05 74 70 35 88")
 
 # Code de vérification à l'inscription
 REGISTRATION_CODE_TTL_SECONDS = 15 * 60
