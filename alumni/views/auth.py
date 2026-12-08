@@ -84,7 +84,8 @@ def _check_code(state: dict, email: str, raw_code: str, purpose: str) -> tuple[b
         return False, "Trop de tentatives. Demandez un nouveau code."
     if not hmac.compare_digest(code_digest(email, code, purpose), state.get("digest", "")):
         state["attempts"] = state.get("attempts", 0) + 1
-        return False, "Code de vérification incorrect. Veuillez réessayer."
+        return False, ("Code de vérification incorrect. Si vous avez reçu plusieurs e-mails, "
+                        "seul le code du tout dernier est valide.")
     return True, ""
 
 

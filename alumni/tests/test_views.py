@@ -1,9 +1,23 @@
 import json
+import re
 
 from django.conf import settings
+from django.core import mail
 from django.test import override_settings
 
 from .support import ViewTestCase
+
+REGISTER_FORM = {
+    "email": "nouveau@example.com", "password": "password123",
+    "first_name": "Awa", "last_name": "Koné", "phone": "+225 07 00 00 00 00",
+    "promo": "2022", "track": "Maths-Physique", "school": "INP-HB (Yamoussoukro)",
+    "situation": "Étudiant", "country": "Côte d'Ivoire", "terms": "on",
+}
+
+
+def _last_code() -> str:
+    """Extrait le code à 6 chiffres du dernier e-mail envoyé."""
+    return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
 
 
 class PublicPagesTests(ViewTestCase):
@@ -46,6 +60,37 @@ class PublicPagesTests(ViewTestCase):
                 r = self.client.get(url)
                 self.assertEqual(r.status_code, 302)
                 self.assertIn("/login/", r["Location"])
+
+
+class RegistrationTests(ViewTestCase):
+    def test_register_then_verify_with_right_code_creates_member(self):
+        self.assertEqual(self.client.post("/register/", REGISTER_FORM).status_code, 302)
+        code = _last_code()
+        r = self.client.post("/register/verify/", {"code": code})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("nouveau@example.com", [m["email"] for m in self.store.members])
+
+    def test_wrong_code_is_rejected_with_helpful_message(self):
+        self.client.post("/register/", REGISTER_FORM)
+        wrong = "000000" if _last_code() != "000000" else "111111"
+        r = self.client.post("/register/verify/", {"code": wrong})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("seul le code du tout dernier est valide", r.content.decode())
+
+    @override_settings(REGISTRATION_RESEND_DELAY_SECONDS=0)
+    def test_resending_code_invalidates_the_previous_one(self):
+        self.client.post("/register/", REGISTER_FORM)
+        first_code = _last_code()
+        self.client.post("/register/resend/")
+        second_code = _last_code()
+        self.assertNotEqual(first_code, second_code)
+
+        r = self.client.post("/register/verify/", {"code": first_code})
+        self.assertIn("incorrect", r.content.decode())
+
+        r = self.client.post("/register/verify/", {"code": second_code})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("nouveau@example.com", [m["email"] for m in self.store.members])
 
 
 class MemberPagesTests(ViewTestCase):

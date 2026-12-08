@@ -79,6 +79,9 @@ class Store:
             "get_member_cached": lambda i: next((m for m in s.members if m["id"] == str(i)), None),
             "get_member_by_id": lambda i: next((m for m in s.members if m["id"] == str(i)), None),
             "get_member_by_email": lambda e: next((m for m in s.members if m["email"] == e), None),
+            "create_member": lambda data, password_hash, status: s.members.append(
+                {**data, "id": str(len(s.members) + 1), "password_hash": password_hash, "status": status,
+                 "role": "member", "is_mentor": data.get("is_mentor", False)}) or s.members[-1],
             "get_member_avatar": lambda i: "",
             "authenticate": lambda e, p: dict(next((m for m in s.members if m["email"] == e), {})) or None if p == "pw" else None,
             "get_news": lambda: s.news, "get_jobs": lambda: s.jobs, "get_public_jobs": lambda: s.jobs,
